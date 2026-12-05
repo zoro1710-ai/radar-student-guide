@@ -9,6 +9,7 @@ from __future__ import annotations
 import logging
 import os
 import time
+from pathlib import Path
 from typing import Iterator
 
 import serial
@@ -38,22 +39,53 @@ def autodetect_ports() -> tuple[str | None, str | None]:
     return cli, data
 
 
-def load_cfg(path: str) -> list[str]:
+# config/AOP_6m_default.cfg in the repo, found no matter which folder you run from
+DEFAULT_CFG = str(Path(__file__).resolve().parents[2] / "config" / "AOP_6m_default.cfg")
+
+
+class RadarError(RuntimeError):
+    """A problem with a plain-English explanation, safe to show to a student."""
+
+
+def load_cfg(path: str | None = None) -> list[str]:
     """Read a .cfg file, dropping blank lines and '%' comments."""
+    path = path or DEFAULT_CFG
+    if not os.path.isfile(path):
+        raise RadarError(f"Config file not found: {path}\n"
+                         f"Give the full path with --cfg, or run from the repository folder.")
     with open(path, "r", encoding="utf-8", errors="replace") as f:
         return [ln.strip() for ln in f if ln.strip() and not ln.lstrip().startswith("%")]
 
 
+def _open(port: str, baud: int, role: str) -> serial.Serial:
+    try:
+        return serial.Serial(port, baud, timeout=0.6)
+    except serial.SerialException as e:
+        msg = str(e)
+        if "Access is denied" in msg or "PermissionError" in msg:
+            hint = "Another program is using it. Close TI's visualizer, UniFlash and serial terminals."
+        elif "FileNotFoundError" in msg or "cannot find" in msg:
+            hint = "This COM port does not exist. Check the number in Device Manager -> Ports (COM & LPT)."
+        else:
+            hint = "Unplug and replug the USB cable, then try again."
+        raise RadarError(f"Could not open the {role} port {port}.\n{hint}") from e
+
+
 class Radar:
     def __init__(self, cli_port: str, data_port: str):
-        self.cli = serial.Serial(cli_port, CLI_BAUD, timeout=0.6)
-        self.data = serial.Serial(data_port, DATA_BAUD, timeout=0.6)
+        self.cli = _open(cli_port, CLI_BAUD, "CLI")
+        try:
+            self.data = _open(data_port, DATA_BAUD, "DATA")
+        except RadarError:
+            self.cli.close()
+            raise
         self.data.reset_input_buffer()
 
     # ---- configuration -------------------------------------------------
     def send_cfg(self, lines: list[str]) -> None:
         """Send each CLI command and wait for 'Done'. Raises if sensorStart is rejected."""
-        for line in lines:
+        silent = 0
+        for n, line in enumerate(lines):
             time.sleep(0.03)
             self.cli.write((line + "\n").encode())
             reply = []
@@ -66,8 +98,17 @@ class Radar:
                     break
             ok = "Done" in reply
             log.info("%-60s %s", line[:60], "ok" if ok else f"-> {reply}")
+            silent = silent + 1 if not reply else 0
+            if n < 3 and silent == 3:
+                raise RadarError(
+                    "The radar does not answer on the CLI port.\n"
+                    "Check: (1) S3 switch is OFF (functional mode), (2) you pressed NRST after setting it,\n"
+                    "(3) the firmware was flashed with UniFlash, (4) --cli is the Enhanced/User UART port.")
             if not ok and line.startswith("sensorStart"):
-                raise RuntimeError(f"sensorStart rejected: {reply}")
+                raise RadarError(
+                    f"sensorStart was rejected: {reply}\n"
+                    "Press the NRST button on the board and run again (one start per power-up).\n"
+                    "If it still fails, the .cfg file does not match the firmware.")
         time.sleep(0.03)
         self.cli.reset_input_buffer()
 
@@ -92,7 +133,10 @@ class Radar:
             if not b:
                 timeouts += 1
                 if timeouts >= 20:
-                    raise TimeoutError("No data from radar (check cfg, COM ports, SOP mode)")
+                    raise RadarError(
+                        "No data from the radar for 12 seconds.\n"
+                        "Check that --data is the Standard COM / Auxiliary Data port, "
+                        "and that sensorStart said 'ok'. Press NRST and run again.")
                 continue
             if b[0] == MAGIC_WORD[idx]:
                 buf += b
@@ -110,4 +154,8 @@ class Radar:
 
     def frames(self) -> Iterator[Frame]:
         while True:
-            yield parse_frame(self._read_raw_frame())
+            try:
+                raw = self._read_raw_frame()
+            except serial.SerialException as e:
+                raise RadarError("Lost the radar - was the USB cable unplugged?") from e
+            yield parse_frame(raw)

@@ -12,12 +12,12 @@ from itertools import islice
 
 from serial.tools import list_ports
 
-from .radar_link import Radar, autodetect_ports, load_cfg
+from .radar_link import DEFAULT_CFG, Radar, RadarError, autodetect_ports, load_cfg
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--cfg", default="config/AOP_6m_default.cfg")
+    ap.add_argument("--cfg", default=DEFAULT_CFG)
     ap.add_argument("--cli")
     ap.add_argument("--data")
     ap.add_argument("--frames", type=int, default=20)
@@ -37,14 +37,21 @@ def main() -> int:
         print("Could not detect both ports. Install CP210x driver / pass --cli --data.")
         return 1
 
-    radar = Radar(cli, data)
+    radar = None
     try:
-        radar.send_cfg(load_cfg(a.cfg))
+        cfg = load_cfg(a.cfg)
+        radar = Radar(cli, data)
+        radar.send_cfg(cfg)
         for fr in islice(radar.frames(), a.frames):
             print(f"frame {fr.frame_num:6d}  points={len(fr.points):3d}  "
                   f"tracks={len(fr.tracks)}  err={fr.error}")
+    except RadarError as e:
+        print(f"\nERROR: {e}")
+        return 1
     finally:
-        radar.close()
+        if radar:
+            radar.close()
+    print("\nPASS. Press the NRST button on the board before the next run.")
     return 0
 
 

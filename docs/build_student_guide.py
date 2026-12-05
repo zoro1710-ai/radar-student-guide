@@ -75,12 +75,15 @@ def borders(table, color="9CA3AF", sz=4):
 
 
 def runs(par, text, size=None, color=None):
-    for part in re.split(r"(\*\*[^*]+\*\*|`[^`]+`)", text):
+    for part in re.split(r"(\*\*[^*]+\*\*|`[^`]+`|\*[^*\s][^*]*\*)", text):
         if not part:
             continue
         if part.startswith("**"):
             r = par.add_run(part[2:-2])
             r.bold = True
+        elif part.startswith("*") and part.endswith("*") and len(part) > 2:
+            r = par.add_run(part[1:-1])
+            r.italic = True
         elif part.startswith("`"):
             r = par.add_run(part[1:-1])
             r.font.name = "Consolas"
@@ -275,7 +278,7 @@ for _ in range(6):
     doc.add_paragraph()
 p = doc.add_paragraph()
 p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-r = p.add_run("Based on TI Radar Toolbox 4.00.00.05 and the radar_gui project.\n"
+r = p.add_run("Based on TI Radar Toolbox 4.00.00.05.\n"
               "Download screenshots are from the recorded walkthrough videos.")
 r.font.size = Pt(10)
 r.italic = True
@@ -287,13 +290,14 @@ H1("How to use this guide")
 P("This guide takes you from **a box with a radar board in it** to **a live 3D picture of people moving in front of the radar**. "
   "Do the parts in order. Each step tells you what to do, what you should see, and what to do if it goes wrong.")
 TABLE(["Part", "What you will do", "Time"], [
-    ["**1. Install the software**", "Install the USB driver, UniFlash, the mmWave SDK (optional) and the Radar Toolbox. Put the program on the radar.", "about 1 hour (most of it downloading)"],
+    ["**0. Before the lab day**", "Make a TI account, download the big installers at home.", "1 to 2 days of waiting (see below)"],
+    ["**1. Install the software**", "Install the USB driver, UniFlash, the Radar Toolbox and Python. Put the program on the radar.", "about 1 hour"],
     ["**2. Connect to the PC**", "Understand the two COM ports, the config file and the data frames. Check that data is coming in.", "about 30 minutes"],
-    ["**3. Build a visualizer**", "Follow 11 steps to make a live 3D viewer. Starter code is in the repository.", "a few hours"],
+    ["**3. Build a visualizer**", "Follow 12 steps (Step 0 to Step 11) to make a live 3D viewer. Starter code is in the repository.", "a few hours"],
 ])
 H3("Words you will see")
 TABLE(["Word", "Simple meaning"], [
-    ["**Radar board / EVM**", "The small green circuit board with the radar chip. Here it is the IWR6843AOPEVM."],
+    ["**Radar board / EVM**", "The small red circuit board with the radar chip. Here it is the IWR6843AOPEVM."],
     ["**Firmware (.bin file)**", "The program that runs inside the radar chip. You copy it onto the board once with UniFlash."],
     ["**Flashing**", "Copying the firmware onto the board."],
     ["**COM port**", "A virtual serial cable the PC makes when you plug in the board. You will have two."],
@@ -304,31 +308,46 @@ TABLE(["Word", "Simple meaning"], [
     ["**Track**", "The radar's guess that a group of dots is one person, followed over time."],
     ["**SNR**", "Signal-to-noise ratio. Big number = strong, trustworthy dot."],
     ["**TLV**", "Type-Length-Value. A labelled box of data inside a frame."],
-    ["**SOP switches**", "Small switches on the board. They choose between flashing mode and normal (functional) mode."],
+    ["**Switches (S1, S2, S3)**", "Tiny switches on the board. **S3** chooses flashing mode (ON) or normal 'functional' mode (OFF)."],
+    ["**NRST**", "The small reset button on the board. Press it after changing switches and before every new run."],
+    ["**PowerShell**", "The Windows window where you type commands. Open it from the Start menu (type 'PowerShell')."],
+    ["**Repository (repo)**", "The project folder with our code, config file and this guide."],
 ], widths=[4.2, 12.8])
-CALL("NOTE", "This guide assumes the **IWR6843AOPEVM** board running the **3D People Tracking** demo. "
-              "Other boards (ISK, ISK-ODS) work the same way. Only the `.cfg` file changes. See the table in Part 1, Step 8.")
+CALL("NOTE", "This guide assumes the **IWR6843AOPEVM** board, used **on its own** (not plugged into a carrier board), running the "
+              "**3D People Tracking** demo. Other boards work the same way, but the switches and the `.cfg` file are different.")
 
 H3("Checklist: things you need")
 TABLE(["", "Item"], [
-    ["[  ]", "IWR6843AOPEVM board (Rev F or later)"],
+    ["[  ]", "IWR6843AOPEVM board (Rev F or later). **The board must not be snapped in two** along its break line, or it cannot be flashed."],
     ["[  ]", "Micro-USB **data** cable (some cables only charge, they will not work)"],
-    ["[  ]", "Windows 10 or 11 PC with internet and about 3 GB free space"],
-    ["[  ]", "A free TI account (TI asks you to log in for some downloads)"],
-    ["[  ]", "The radar repository from your teacher (config file and starter code)"],
+    ["[  ]", "Windows 10 or 11 PC with internet, about 3 GB free space, and permission to install software (admin)"],
+    ["[  ]", "A free TI account (needed for the TI downloads)"],
+    ["[  ]", "The link to the repository (from your teacher)"],
 ], widths=[1.5, 15.5])
+
+H2("Part 0  -  Before the lab day")
+N([
+    "Make a free account on `ti.com` (top right: Login / Register).",
+    "Download **UniFlash** (Step 2) at home. TI may ask you to fill in a short **export form** (what the software is for, your country). "
+    "Approval is often instant, but it can take a day. Do it early so you are not stuck in the lab.",
+    "Download the **Radar Toolbox** (Step 4). It is large.",
+    "Make sure you can install programs on the lab PC. If it is a college PC, ask the lab staff to install the CP210x driver and Python for you.",
+])
 
 # =====================================================================
 # PART 1
 # =====================================================================
 H1("Part 1  -  Install the software")
-P("You will install four things, in this order. The first three are shown step by step with screenshots from the walkthrough videos.")
-TABLE(["Step", "Software", "What it is for", "Needed?"], [
+P("You will install these, in this order. Steps 1 to 3 have screenshots from the walkthrough videos. "
+  "Steps 4 to 7 have pictures from TI's own documents.")
+TABLE(["Step", "Software / task", "What it is for", "Needed?"], [
     ["1", "**CP210x USB driver** (Silicon Labs)", "Makes the two COM ports appear on the PC", "**Yes**"],
     ["2", "**UniFlash** (TI)", "Copies the firmware onto the radar board", "**Yes**"],
     ["3", "**mmWave SDK** (TI)", "Needed only to rebuild the firmware yourself", "Optional"],
-    ["4", "**Radar Toolbox** (TI)", "Firmware files, config files, TI visualizer, documents", "**Yes**"],
-    ["5", "**Python + libraries**", "Runs our parser and visualizer", "**Yes**"],
+    ["4", "**Radar Toolbox** (TI)", "Firmware file, config files, TI visualizer, documents", "**Yes**"],
+    ["5", "**Python, Git and the project**", "Runs our parser and visualizer", "**Yes**"],
+    ["6", "**Flash the firmware**", "Puts the people-tracking program on the board", "**Yes**"],
+    ["7", "**Test with TI's visualizer**", "Proves the hardware works", "**Yes**"],
 ], widths=[1.3, 5.2, 7.5, 3.0])
 
 # ---- Step 1 CP210x
@@ -339,19 +358,32 @@ N([
     "Click the **DOWNLOADS** tab.",
     "In the list, click the **CP210x Universal Windows Driver** link (the video shows version **v11.4.0**).",
     "Wait for the download. Chrome shows it in the download list at the top right.",
-    "Unzip the file and install the driver (run the installer inside, or right-click the `.inf` file and choose Install). **Restart the PC.**",
+    "Open your Downloads folder. Right-click the `.zip` file -> **Extract All** -> **Extract**.",
+    "Open the new folder. If there is an installer (`.exe`), double-click it. If there are only files, right-click the file ending in `.inf` "
+    "(for example `silabser.inf`) -> **Install** (on Windows 11: **Show more options** -> **Install**). Click **Yes** if Windows asks for permission.",
+    "**Restart the PC.**",
 ])
-FIG("cp210x_1_site.jpg", "Open the Silicon Labs CP210x driver page. The caption in the video says: go to the official site and search for the CP210x USB to UART driver.")
-FIG("cp210x_2_downloads.jpg", "Click the DOWNLOADS tab (the page scrolls to the 'Download and Install VCP Drivers' section).")
+FIG("cp210x_1_site.jpg", "Open the Silicon Labs CP210x driver page.")
+FIG("cp210x_2_downloads.jpg", "Click the DOWNLOADS tab.")
 FIG("cp210x_3_driver.jpg", "Click the marked Windows driver link: 'CP210x Universal Windows Driver'.")
 FIG("cp210x_4_downloaded.jpg", "The driver is downloaded. You can see the file in the browser download list (top right).")
-CALL("CHECK", "Plug the radar board into the PC with the USB cable. Open **Device Manager -> Ports (COM & LPT)**. You must see **two** ports with names like "
-              "`Silicon Labs Dual CP2105 ... Enhanced COM Port` and `... Standard COM Port`. Write both COM numbers on a sticky note. "
-              "If you see only one port, or a yellow warning sign, repeat Step 1.")
+H3("Check: do you see two COM ports?")
+N([
+    "Plug the radar board into the PC with the USB cable. A small LED on the board lights up.",
+    "Press **Windows key + X** and click **Device Manager**.",
+    "Open **Ports (COM & LPT)**.",
+    "You must see **two** ports with names like `Silicon Labs Dual CP2105 USB to UART Bridge: Enhanced COM Port (COM5)` and `... Standard COM Port (COM6)`. "
+    "Your numbers will be different. **Write both numbers on a sticky note.**",
+])
+FIG("ti_device_manager.png", "Device Manager -> Ports (COM & LPT). The right half shows the AOP board: two Silicon Labs ports, Enhanced and Standard. "
+                             "The left half is the carrier-board version (XDS110). Image: Texas Instruments, Radar Toolbox documentation.")
 TABLE(["Port name in Device Manager", "Called", "Used for"], [
-    ["Enhanced COM Port  (or XDS110 Application/User UART)", "**CLI port**", "Sending settings to the radar"],
-    ["Standard COM Port  (or XDS110 Auxiliary Data Port)", "**DATA port**", "Receiving radar data"],
+    ["**Enhanced** COM Port  (or XDS110 Application/User UART)", "**CLI port**", "Sending settings to the radar, and flashing"],
+    ["**Standard** COM Port  (or XDS110 Auxiliary Data Port)", "**DATA port**", "Receiving radar data"],
 ], widths=[8.0, 3.0, 6.0])
+CALL("TIP", "No ports at all? Try another USB cable (it may be charge-only) and another USB socket. "
+            "Only one port, or a yellow warning sign? The driver is not installed: repeat Step 1 and restart. "
+            "Windows sometimes installs this driver by itself, so the ports may already be there.")
 
 # ---- Step 2 UniFlash
 H2("Step 2  -  Install UniFlash")
@@ -361,19 +393,19 @@ N([
     "Click the red **Downloads** button at the top right of the page.",
     "In the pop-up, click **Download options**.",
     "Click **UniFlash Windows Installer** (the video shows version **9.4.0**, about 334 MB).",
-    "Log in with your TI account if asked. The download starts. Run the installer when it finishes and accept the default options.",
+    "Log in with your TI account. If TI shows an export form, fill it in and submit (see Part 0). The download starts.",
+    "Run the installer and accept the default options.",
 ])
 FIG("uniflash_1_ti_site.jpg", "Go to the official TI website and search for UniFlash.")
 FIG("uniflash_2_downloads.jpg", "Click the 'Downloads' button.")
 FIG("uniflash_3_options.jpg", "Click the 'Download options' button in the pop-up.")
-FIG("uniflash_4_windows.jpg", "Click the 'UniFlash Windows Installer' link. The arrow in the video points to the Downloads list.")
+FIG("uniflash_4_windows.jpg", "Click the 'UniFlash Windows Installer' link.")
 FIG("uniflash_5_downloading.jpg", "You can see the software downloading in the browser download list.")
-CALL("TIP", "The installer is big (about 334 MB). Start this download first, then do the other steps while you wait.")
 
 # ---- Step 3 SDK
-H2("Step 3  -  Download the mmWave SDK (optional)")
-P("The SDK contains TI's radar drivers and tools. **You do not need it just to run the demo**, because TI gives a ready-made firmware file. "
-  "You need it only if you want to change and rebuild the firmware in Code Composer Studio.")
+H2("Step 3  -  Download the mmWave SDK (optional, you can skip this)")
+P("**You do not need the SDK to finish this guide.** TI gives a ready-made firmware file. "
+  "You need the SDK only if you later want to change and rebuild the firmware in Code Composer Studio.")
 N([
     "Go to `ti.com/tool/MMWAVE-SDK`.",
     "Click **Downloads**.",
@@ -383,115 +415,142 @@ N([
 FIG("sdk_1_downloads.jpg", "Open the MMWAVE-SDK page and click 'Downloads'.")
 FIG("sdk_2_windows.jpg", "The arrow marks the Windows installer link: mmwave_sdk_03_06_02_00-LTS-Windows-x86-Install.exe.")
 FIG("sdk_3_downloading.jpg", "The SDK is downloading (see the download list at the top right).")
-CALL("WARNING", "TI's 3D People Tracking lab document asks for **mmWave SDK 3.5.x.x**, but the website now offers **3.6.2 LTS** as the latest version. "
-                "If you only flash the ready-made firmware, this does not matter. If you rebuild the firmware, ask your teacher which version to use, "
-                "or use 'View all versions' on the TI page to find 3.5.x.x.")
+CALL("NOTE", "Versions: TI's Out-of-Box demo guide lists SDK **3.6.0.0-LTS** for the 6843, while the 3D People Tracking guide lists **3.5.x.x**. "
+             "For rebuilding the people-tracking firmware, use 'View all versions' on the TI page and pick 3.5.x.x.")
 
 # ---- Step 4 toolbox
 H2("Step 4  -  Get the Radar Toolbox")
-P("The Radar Toolbox is a big folder from TI. It has the firmware files, the config files, TI's own visualizer and all the documents.")
+P("The Radar Toolbox is a big folder from TI. It has the firmware file, the config files, TI's own visualizer and the documents. "
+  "It is downloaded from **TI Resource Explorer**, TI's online library.")
 N([
-    "Download **TI mmWave Radar Toolbox** (this guide uses **4.00.00.05**) from TI Resource Explorer. Follow the download steps in its `readme`.",
-    "Put it in a folder with a short path, for example `C:\\ti\\radar_toolbox_4_00_00_05`.",
-    "You will use these folders:",
+    "Open `dev.ti.com/tirex` in Chrome and log in with your TI account.",
+    "In the search box type **Radar Toolbox**, and open **Radar Toolbox** in the list on the left.",
+    "Pick the version (this guide uses **4.00.00.05**).",
+    "Click the **Download** button (cloud/arrow icon) in the **top right** of the page and choose the **Windows** download.",
+    "Install or unzip it into `C:\\ti`. When it is done, this folder must exist: `C:\\ti\\radar_toolbox_4_00_00_05`.",
 ])
+CALL("TIP", "If you have Code Composer Studio, you can also do it there: **View -> Resource Explorer -> Radar Toolbox -> Download**. "
+            "Keep the path short (`C:\\ti\\...`). Very long paths can break some TI tools.")
+P("You will use these files from the toolbox:")
 TABLE(["Folder inside the toolbox", "What is there"], [
-    ["`source\\ti\\examples\\Out_Of_Box_Demo\\prebuilt_binaries`", "`out_of_box_6843_aop.bin`  - first test firmware"],
-    ["`...\\People_Tracking\\3D_People_Tracking\\prebuilt_binaries`", "`3D_people_track_6843_demo.bin`  - **our firmware**"],
-    ["`...\\People_Tracking\\3D_People_Tracking\\chirp_configs`", "`AOP_6m_default.cfg` and other settings files"],
+    ["`source\\ti\\examples\\Industrial_and_Personal_Electronics\\People_Tracking\\3D_People_Tracking\\prebuilt_binaries`", "`3D_people_track_6843_demo.bin`  - **our firmware**"],
+    ["`...\\3D_People_Tracking\\chirp_configs`", "`AOP_6m_default.cfg` (also included in our repository)"],
     ["`tools\\visualizers\\Applications_Visualizer\\Industrial_Visualizer`", "`Industrial_Visualizer.exe` - TI's ready-made viewer"],
-    ["`hardware_docs\\evm_setup_operational_modes.html`", "Pictures of the SOP switch positions"],
-    ["`software_docs\\Understanding_UART_Data_Output_Format.html`", "Official description of the data frames"],
-], widths=[9.0, 8.0])
+    ["`hardware_docs\\evm_setup_operational_modes.html`", "TI's board setup page (the pictures in Step 6 come from here)"],
+], widths=[10.0, 7.0])
 
 # ---- Step 5 python
-H2("Step 5  -  Install Python and the project")
-P("Install **Python 3.9 or newer** from python.org (tick 'Add Python to PATH'). Then open PowerShell and type:")
-CODE("""git clone <repository-url> radar-getting-started
-cd radar-getting-started
-python -m venv .venv
+H2("Step 5  -  Install Python, Git and the project")
+H3("5a. Install Python")
+N([
+    "Go to `python.org` -> **Downloads** -> download Python **3.11** (newer 3.x versions should also work; this project was tested with 3.11).",
+    "Run the installer. On the first screen **tick 'Add python.exe to PATH'**, then click **Install Now**.",
+    "Open a **new** PowerShell window and type `python --version`. You should see something like `Python 3.11.9`.",
+])
+CALL("WARNING", "If typing `python` opens the **Microsoft Store** instead, go to **Settings -> Apps -> Advanced app settings -> App execution aliases** "
+                "and turn **off** the two entries called *python* and *python3*. Close PowerShell and open it again.")
+H3("5b. Allow PowerShell to run the project's start-up script")
+P("Windows blocks scripts by default, so step 5c would fail with *'running scripts is disabled on this system'*. Type this **once** and answer **Y**:")
+CODE("Set-ExecutionPolicy -Scope CurrentUser RemoteSigned")
+H3("5c. Get the project")
+P("**Option A - with Git** (install Git first from `git-scm.com`, default options are fine):")
+CODE("""cd $HOME\\Documents
+git clone <link from your teacher> radar-getting-started
+cd radar-getting-started""")
+P("**Option B - without Git:** open the repository link in the browser, click the green **Code** button -> **Download ZIP**. "
+  "Right-click the zip -> **Extract All**. Then in PowerShell go into the extracted folder, for example:")
+CODE("cd $HOME\\Downloads\\radar-getting-started-main")
+H3("5d. Install the libraries")
+P("Run these **inside the project folder**. The `(.venv)` text at the start of the prompt shows that the project's Python is active.")
+CODE("""python -m venv .venv
 .venv\\Scripts\\activate
 pip install -r requirements.txt
 pip install -e .""")
-P("Now test the Python side. **This needs no radar:**")
+CALL("NOTE", "Every time you open a new PowerShell window, go to the project folder and run `.venv\\Scripts\\activate` again before the commands below.")
+H3("5e. Test the Python side (no radar needed)")
 CODE("""python -m pytest -q tests
 python -m radar_viz.viewer --demo""")
-CALL("CHECK", "The tests print `4 passed`. A window opens with a cloud of dots and a green marker walking in circles. "
-              "That means Python, the parser and the 3D view all work.")
+CALL("CHECK", "The tests print `12 passed`. A window opens with a cloud of dots and a green marker moving in a circle (Figure below). "
+              "That means Python, the parser and the 3D view all work. Close the window to stop.")
+FIG("viewer_demo_window.png", "What success looks like: our viewer in --demo mode. The status line at the top shows frame number, points, tracks and errors.", width=14.5)
+CALL("TIP", "If the window opens but stays black, or Python shows an OpenGL error, the PC's graphics driver is too old "
+            "(common in virtual machines and remote desktops). Update the graphics driver or use a normal PC.")
 
 # ---- Step 6 flash
 H2("Step 6  -  Put the firmware on the radar (flashing)")
-P("Do the **Out-of-Box demo first**. TI recommends it because it proves that the board, cable and driver are all fine. "
-  "Then repeat the steps with the people-tracking firmware.")
-H3("6a. Put the board in flashing mode")
+P("You only do this once per board. Afterwards the board starts the program by itself every time it gets power.")
+H3("6a. One-time switch setup (S1 and S2)")
+P("On the **front** of the board, check that the small switch blocks **S1** and **S2** look like the picture: **S1.1 OFF, S1.3 OFF, S1.4 OFF, S2.1 OFF** "
+  "(the others do not matter). If the board was already used on its own, they are probably already right.")
+FIG("ti_aop_s1_s2_switches.png", "Front of the AOP board: S1 and S2 settings for standalone use. Image: Texas Instruments, Radar Toolbox documentation.", width=13)
+H3("6b. Set flashing mode (S3 ON)")
 N([
-    "Open `hardware_docs\\evm_setup_operational_modes.html` from the toolbox.",
-    "Find the section **xWRx843AOP EVM's -> AOP Standalone Mode -> Flashing Mode**.",
-    "Set the small SOP switches **exactly like the picture** for your board.",
-    "Connect the micro-USB cable. The AOP board takes its power from USB, so no extra power supply is needed.",
-    "Press the **NRST** (reset) button once. This makes the board notice the new switch setting.",
+    "Turn the board over. Find switch **S3** on the **back**, next to the big connector.",
+    "Set **S3 to ON** (this is flashing mode).",
+    "Connect the micro-USB cable to the PC. No other power supply is needed.",
+    "Press the **NRST** button once. The board only reads the switches at reset.",
 ])
-CALL("WARNING", "Always copy the switch positions from TI's picture. Do not guess. Wrong switches are the number one reason flashing fails.")
-H3("6b. Load the firmware with UniFlash")
+FIG("ti_aop_s3_switch.png", "Back of the board: S3 ON = flashing mode, S3 OFF = functional (normal) mode. Image: Texas Instruments.", width=15)
+FIG("ti_aop_usb.png", "Connect the micro-USB cable here. Image: Texas Instruments.", width=15)
+FIG("ti_aop_nrst.png", "The NRST (reset) button. Press it after every switch change. Image: Texas Instruments.", width=15)
+H3("6c. Load the firmware with UniFlash")
 N([
-    "Close every program that may use a COM port (serial terminals, TI visualizer).",
-    "Open **UniFlash**. In 'New Configuration', pick your device (**IWR6843AOP**) and click **Start**.",
-    "Open the **Settings & Utilities** tab. In the **COM Port** box type the number of your **CLI port** (the *Enhanced COM Port* from Step 1).",
-    "Open the **Program** tab. Next to **Meta Image 1** click **Browse** and choose the `.bin` file (table below). Leave Meta Image 2, 3 and 4 empty.",
+    "Close every program that may use a COM port (serial terminals, TI visualizer, our viewer).",
+    "Open **UniFlash**. Under **New Configuration -> Choose Your Device**, click the **mmWave** category and choose **IWR6843** "
+    "(or **AWR6843** if your chip says AWR). Click **Start**.",
+    "Open the **Settings & Utilities** tab. In the **COM Port** box type your **CLI port**, the *Enhanced* one, for example `COM5`.",
+    "Open the **Program** tab. Next to **Meta Image 1** click **Browse** and choose "
+    "`C:\\ti\\radar_toolbox_4_00_00_05\\source\\ti\\examples\\Industrial_and_Personal_Electronics\\People_Tracking\\3D_People_Tracking\\prebuilt_binaries\\3D_people_track_6843_demo.bin`. "
+    "Leave Meta Image 2, 3 and 4 empty.",
     "Press **NRST** on the board.",
-    "Click **Load Image**. Wait until the console says: **[SUCCESS] Program Load completed successfully**.",
+    "Click **Load Image**. Wait (about a minute) until the console at the bottom says: **[SUCCESS] Program Load completed successfully**.",
 ])
-TABLE(["Demo", "Firmware file"], [
-    ["Out-of-Box test (do first)", "`Out_Of_Box_Demo\\prebuilt_binaries\\out_of_box_6843_aop.bin`"],
-    ["**3D People Tracking** (our project)", "`3D_People_Tracking\\prebuilt_binaries\\3D_people_track_6843_demo.bin`"],
-], widths=[6.0, 11.0])
-H3("6c. Switch back to normal (functional) mode")
+FIG("ti_uniflash_device.png", "Choose the device in UniFlash: mmWave category -> IWR6843. Image: Texas Instruments.", width=11)
+FIG("ti_uniflash_comport.png", "Settings & Utilities: type your CLI (Enhanced) COM port in the COM Port box. Image: Texas Instruments.", width=13)
+FIG("ti_uniflash_program.png", "Program tab: Browse for Meta Image 1, leave 2-4 empty, then click Load Image. Image: Texas Instruments.", width=13)
+H3("6d. Back to normal (functional) mode (S3 OFF)")
 N([
     "Unplug the USB cable.",
-    "Set the SOP switches to **Functional Mode** (same TI picture, next section).",
-    "Plug the USB cable back in and press **NRST**. The board now starts the new firmware by itself every time it gets power.",
+    "Set **S3 to OFF**.",
+    "Plug the USB cable back in and press **NRST**. The board now runs the people-tracking firmware.",
 ])
 TABLE(["Problem while flashing", "Most likely reason", "Fix"], [
-    ["UniFlash cannot connect", "Used the DATA port number instead of the CLI port", "Use the **Enhanced / User UART** COM number"],
-    ["UniFlash cannot connect", "Wrong SOP switches or no NRST", "Copy TI's picture, press NRST"],
+    ["UniFlash cannot connect", "Used the DATA (Standard) port number", "Use the **Enhanced** COM number"],
+    ["UniFlash cannot connect", "S3 is OFF, or NRST not pressed after setting it", "S3 ON, press NRST, try again"],
     ["'Port busy' or 'Access denied'", "Another program holds the COM port", "Close it, unplug and replug the board, reopen UniFlash"],
-    ["UniFlash opened before the board was ready", "Board was not powered when UniFlash started", "Close UniFlash, power the board, open UniFlash again"],
+    ["Still cannot connect", "UniFlash was opened before the board was plugged in", "Close UniFlash, plug in the board, open UniFlash again"],
+    ["Cannot flash at all", "Board was snapped in two", "A snapped AOP board can only be flashed with the carrier board"],
 ], widths=[4.5, 6.5, 6.0])
 
 # ---- Step 7 TI visualizer
 H2("Step 7  -  Test with TI's own visualizer")
-P("Before using our code, check that the radar really works with TI's program. If it works here, the hardware is fine.")
+P("Before using our code, check that the radar really works with TI's program. If it works here, the hardware and firmware are fine.")
 N([
-    "Open `tools\\visualizers\\Applications_Visualizer\\Industrial_Visualizer\\Industrial_Visualizer.exe`. It takes 5 to 10 seconds to start.",
-    "The two COM port boxes should fill in by themselves. If not, type only the numbers.",
+    "Make sure S3 is **OFF** and you pressed **NRST** (Step 6d).",
+    "Open `C:\\ti\\radar_toolbox_4_00_00_05\\tools\\visualizers\\Applications_Visualizer\\Industrial_Visualizer\\Industrial_Visualizer.exe`. It takes 5 to 10 seconds to start.",
+    "The two COM port boxes should fill in by themselves. If not, type only the numbers (for example `5` and `6`).",
     "In the demo list, choose **3D People Tracking**. Click **Connect**.",
     "Click **Select Configuration** and choose `AOP_6m_default.cfg` from the `chirp_configs` folder.",
     "Click **Start and Send Configuration**. Wait about 10 seconds.",
     "Walk in front of the radar. You should see dots and a tracked box that follows you.",
+    "**Close the TI visualizer** when you are done. Our program cannot use the COM ports while it is open.",
 ])
-CALL("WARNING", "**Press NRST on the board before sending a configuration again.** The firmware accepts only one start command per power-up.")
+CALL("WARNING", "**Press NRST on the board before every new start** (in TI's visualizer or in our code). The firmware accepts only one start command per power-up.")
 
-# ---- Step 8 picking
-H2("Step 8  -  Pick the right board / config / firmware pair")
-TABLE(["Board", "Config file", "Firmware"], [
-    ["IWR6843**AOP**EVM  (ours)", "`AOP_6m_default.cfg`  (also AOP_9m_default, AOP_9m_sensitive, AOP_6m_staticRetention)", "`3D_people_track_6843_demo.bin`"],
-    ["IWR6843ISK", "`ISK_6m_default.cfg` or `ISK_14m_extended.cfg`", "same `.bin`"],
-    ["IWR6843ISK-ODS", "`ODS_6m_default.cfg`", "same `.bin`"],
-], widths=[4.3, 8.2, 4.5])
 H3("Where to put the radar")
-B(["Height: **1.5 to 2.5 metres**, tilted down about **10 to 15 degrees**.",
-   "Write the real height and tilt in the config line `sensorPosition <height> <azimuth> <elevation>` "
-   "(the default file has `sensorPosition 1.67 0 15`). Wrong values shift every position.",
-   "Point the radar at the area where people will walk."])
+B(["For a first test, the board can lie on a table pointing at you. People tracking works best at **1.5 to 2.5 m** height, tilted down **10 to 15 degrees**.",
+   "Write the real height and tilt in the config line `sensorPosition <height_m> <azimuth_deg> <tilt_deg>` "
+   "(our `config/AOP_6m_default.cfg` has `sensorPosition 1.67 0 15`). For a board flat on a 0.75 m table use `sensorPosition 0.75 0 0`.",
+   "Other boards need other config files: IWR6843ISK -> `ISK_6m_default.cfg`, IWR6843ISK-ODS -> `ODS_6m_default.cfg` (same `.bin`)."])
 
 H2("Part 1 summary checklist")
 TABLE(["", "Done when..."], [
-    ["[  ]", "Device Manager shows **two** Silicon Labs / XDS110 COM ports"],
-    ["[  ]", "UniFlash 9.x is installed"],
-    ["[  ]", "Radar Toolbox is unpacked in a short folder path"],
-    ["[  ]", "`python -m pytest -q tests` shows 4 passed and `--demo` opens the 3D window"],
-    ["[  ]", "UniFlash printed [SUCCESS] for the 3D people-tracking `.bin`"],
-    ["[  ]", "TI's Industrial Visualizer shows dots that follow you"],
+    ["[  ]", "Device Manager shows **two** Silicon Labs COM ports, numbers written down"],
+    ["[  ]", "UniFlash is installed"],
+    ["[  ]", "`C:\\ti\\radar_toolbox_4_00_00_05` exists"],
+    ["[  ]", "`python -m pytest -q tests` shows 12 passed and `--demo` opens the 3D window"],
+    ["[  ]", "UniFlash printed [SUCCESS] for `3D_people_track_6843_demo.bin`"],
+    ["[  ]", "S3 is back OFF, and TI's Industrial Visualizer shows dots that follow you"],
 ], widths=[1.5, 15.5])
 
 # =====================================================================
@@ -579,23 +638,42 @@ CODE("""[reader thread]  -- Frame objects -->  [queue]  -- every 30 ms -->  [win
 P("The window empties the queue and draws only the latest frame. A slow PC then skips old frames instead of falling behind.")
 
 H2("2.6  Bring-up checklist: do these in order")
-TABLE(["#", "Command", "A pass looks like"], [
-    ["1", "`python -m radar_viz.check_link --list`", "Two ports with Silicon Labs or XDS110 names"],
-    ["2", "`python -m radar_viz.check_link --frames 20`", "Every config line says `ok`, then 20 lines like `frame 123  points=14  tracks=1  err=0`"],
-    ["3", "`python -m radar_viz.viewer`", "A 3D window. The dots move when you walk"],
-    ["4", "Walk 3 to 5 metres away", "A green marker follows you"],
+P("Open PowerShell in the project folder and run `.venv\\Scripts\\activate` first. Close TI's visualizer. Then:")
+TABLE(["#", "Do this", "A pass looks like"], [
+    ["1", "`python -m radar_viz.check_link --list`", "Two ports with Silicon Labs (or XDS110) names"],
+    ["2", "Press **NRST** on the board", "-"],
+    ["3", "`python -m radar_viz.check_link --frames 20`", "Every config line ends in `ok`, then 20 lines like `frame 123  points=14  tracks=1  err=0`, then **PASS**"],
+    ["4", "Press **NRST** on the board **again**", "-  (the radar accepts one start per power-up)"],
+    ["5", "`python -m radar_viz.viewer`", "A 3D window like the --demo one. The dots move when you walk"],
+    ["6", "Walk 3 to 5 metres away", "A green marker follows you"],
 ], widths=[1.0, 7.0, 9.0])
-TABLE(["Symptom", "Try this"], [
-    ["`Could not find the two COM ports`", "Check the driver (Part 1, Step 1). Pass `--cli COMx --data COMy`"],
-    ["COM port 'Access denied'", "Close TI's visualizer and any terminal program"],
-    ["`sensorStart rejected`", "Press NRST and run again. Check the config matches the firmware"],
-    ["No frames and `TimeoutError`", "Board is in flashing mode, or wrong firmware. Fix switches, press NRST"],
+P("Step 3 output when it works (numbers will differ):")
+CODE("""sensorStop                                                   ok
+flushCfg                                                     ok
+...
+sensorStart                                                  ok
+frame    412  points= 17  tracks=1  err=0
+frame    413  points= 21  tracks=1  err=0
+...
+PASS. Press the NRST button on the board before the next run.""")
+P("If the auto-detect picks the wrong ports, give them yourself, using the numbers from your sticky note:")
+CODE("python -m radar_viz.check_link --cli COM5 --data COM6")
+P("If anything goes wrong, the program prints **ERROR:** with a reason, and the viewer shows a red bar like this:")
+FIG("viewer_error.png", "Our viewer stops with a clear reason instead of freezing.", width=16)
+TABLE(["Message you see", "What to do"], [
+    ["`Could not find the two COM ports`", "Driver missing or board not plugged in (Part 1, Step 1). Or pass `--cli COMx --data COMy`"],
+    ["`Could not open the CLI port ... Another program is using it`", "Close TI's visualizer, UniFlash and serial terminals"],
+    ["`Could not open ... This COM port does not exist`", "Wrong number. Check Device Manager -> Ports"],
+    ["`The radar does not answer on the CLI port`", "S3 still ON (flashing mode), NRST not pressed, firmware not flashed, or CLI/DATA swapped"],
+    ["`sensorStart was rejected`", "Press NRST and run again. If it repeats, the `.cfg` does not match the firmware"],
+    ["`No data from the radar for 12 seconds`", "`--data` is wrong (must be the *Standard* port), or start failed. NRST and retry"],
+    ["`Lost the radar - was the USB cable unplugged?`", "Replug the cable, press NRST, start again"],
     ["Many `err=3` frames", "USB cable or PC overload. Try another cable or USB port, close other programs"],
-], widths=[6.0, 11.0])
+], widths=[7.5, 9.5])
 
 H2("2.7  Other ways to get data (for later)")
 B(["**Raw ADC data:** DCA1000EVM board with mmWave Studio (`tools\\Adc_Data_Capture_Tool_DCA1000_CLI`).",
-   "**Recording and replay:** save every frame to a file so you can study it without the radar. See `recorder.py` and `replayer.py` in the radar_gui project.",
+   "**Recording and replay:** save every frame to a file so you can study it without the radar. Exercises 3 and 4 at the end of Part 3 do this.",
    "**Radar over the network:** `tools\\remote_access\\server.py` and `client.py`."])
 
 # =====================================================================
@@ -649,8 +727,8 @@ TABLE(["Feature", "How", "Where"], [
     ["Colour by SNR", "Map (snr - 5) / 35 from cyan to red; outside the range = white", "`viewer.draw`"],
     ["Trail (persistence)", "Keep the last N point clouds in a `deque`, stack them", "`Viewer.history`"],
     ["Track markers", "Plot `tracks[:, 1:4]`; add a text label with the ID", "`viewer.draw`"],
-    ["Room box", "Read `boundaryBox` and `sensorPosition` from the cfg, draw lines", "radar_gui: `scene_config.py`, `scene_geometry.py`"],
-    ["Dot size", "size = log2(snr), limited to 2..14", "radar_gui: `visualizer.py`"],
+    ["Room box", "Read `boundaryBox` and `sensorPosition` from the cfg, draw lines", "Exercise 2 (`GLLinePlotItem`)"],
+    ["Dot size", "size = log2(snr), limited to 2..14 (TI's visualizer does this)", "`setData(size=...)`"],
 ], widths=[3.7, 8.3, 5.0])
 
 H2("Step 7  -  Controls and status line")
@@ -674,7 +752,7 @@ TABLE(["Do this", "You should see"], [
     ["Walk left and right", "X value changes"],
     ["Raise your arm", "Z value of the dots goes up"],
     ["Stand still for 30 seconds", "The track stays (this is what the static settings are for)"],
-    ["Unplug the USB cable while running", "An error message, **not** a frozen window"],
+    ["Unplug the USB cable while running", "A red STOPPED bar with a reason, **not** a frozen window"],
 ], widths=[8.0, 9.0])
 
 H2("Step 11  -  Package it")
@@ -683,21 +761,22 @@ pyinstaller --onefile -w -n RadarViewer src/radar_viz/viewer.py""")
 P("Give the `config` folder together with the `.exe`.")
 
 H2("Where each job lives")
-TABLE(["Job", "Our starter repo", "radar_gui project", "TI Industrial Visualizer"], [
-    ["Serial + config", "`radar_link.py`", "`uart_parser.py`, `radar_interface.py`", "`gui_parser.py`"],
-    ["Decode frames", "`tlv.py`", "`parseFrame.py`, `parseTLVs.py`", "`common/parseFrame.py`"],
-    ["3D view", "`viewer.py`", "`visualizer.py`, `gui.py`", "`gui_core.py`, `gui_threads.py`"],
-    ["Record / replay", "(your task)", "`recorder.py`, `replayer.py`", "'Save Data to File' box"],
-    ["Room box", "(your task)", "`scene_config.py`", "inside the demo class"],
-    ["Machine learning", "-", "`train_model.py`, `predictor.py`", "`Demo_Classes/`"],
-    ["Test without radar", "`synthetic.py`", "`replayer.py`", "replay mode"],
-], widths=[3.2, 3.6, 5.4, 4.8])
+P("TI's visualizer source code is inside the Radar Toolbox at `tools\\visualizers\\Applications_Visualizer\\common`. "
+  "Compare it with our small version when you want to see a full-featured design.")
+TABLE(["Job", "Our starter repo", "TI Industrial Visualizer (in the toolbox)"], [
+    ["Serial + config", "`radar_link.py`", "`common/gui_parser.py`"],
+    ["Decode frames", "`tlv.py`", "`common/parseFrame.py`, `common/parseTLVs.py`"],
+    ["3D view", "`viewer.py`", "`common/gui_core.py`, `common/gui_threads.py`"],
+    ["People-tracking screen", "`viewer.py`", "`common/Demo_Classes/people_tracking.py`"],
+    ["Record / replay", "Exercises 3-4", "'Save Data to File' checkbox"],
+    ["Test without radar", "`synthetic.py`", "replay mode"],
+], widths=[4.0, 4.0, 9.0])
 H3("Suggested learning path")
 N(["Run TI's visualizer (Part 1, Step 7).",
    "Run our `--demo`.",
    "Run `check_link` on the radar.",
    "Run our viewer on the radar.",
-   "Read `radar_gui/gui.py` to see record and replay.",
+   "Do Exercises 1-4 below.",
    "Read TI's `Demo_Classes/people_tracking.py` for the full-featured version."])
 H3("Five design rules to remember")
 N(["The parser has **no window code**, so it can be tested anywhere.",
@@ -709,8 +788,8 @@ N(["The parser has **no window code**, so it can be tested anywhere.",
 H2("Exercises for students")
 TABLE(["#", "Task", "Hint"], [
     ["1", "Show the number of tracked people in big text in the corner", "`len(frame.tracks)`"],
-    ["2", "Draw the room box from `boundaryBox` in the cfg", "`GLLinePlotItem`, `scene_config.py`"],
-    ["3", "Add a Record button that writes a CSV", "radar_gui `recorder.py`"],
+    ["2", "Draw the room box from `boundaryBox` in the cfg", "read the line with `load_cfg`, draw 12 edges with `GLLinePlotItem`"],
+    ["3", "Add a Record button that writes a CSV", "Python `csv` module; columns listed in Step 8"],
     ["4", "Add a Replay button with a speed slider", "feed Frames into the same queue"],
     ["5", "Print the height of each person (maxZ - minZ)", "TLV 1012 -> `frame.heights`"],
     ["6", "Colour dots by track ID instead of SNR", "column 6 of `frame.points`"],
@@ -720,8 +799,9 @@ H2("Sources")
 B(["TI mmWave Radar Toolbox 4.00.00.05: *Understanding UART Data Output Format*, *3D People Tracking User Guide*, "
    "*Using UniFlash with mmWave*, *EVM Setup and Operational Modes*, *mmWave Applications Visualizer User Guide*.",
    "The `radar_gui` project: `radar_interface.py`, `uart_parser.py`, `parseTLVs.py`, `visualizer.py`.",
-   "Screenshots in Part 1 come from the three recorded download walkthrough videos."])
+   "Download screenshots (Steps 1-3) come from the recorded walkthrough videos. Board, Device Manager and UniFlash pictures are from TI's Radar Toolbox documentation (*EVM Setup and Operational Modes*, *Using UniFlash with mmWave*), (c) Texas Instruments."])
 
-out = HERE / "Radar_Student_Guide.docx"
+import sys
+out = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / "Radar_Student_Guide.docx"
 doc.save(out)
 print("wrote", out)

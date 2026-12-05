@@ -57,11 +57,21 @@ class Viewer(QtWidgets.QMainWindow):
         latest = None
         while True:                                    # drain: always draw the newest frame
             try:
-                latest = self.q.get_nowait()
+                item = self.q.get_nowait()
             except queue.Empty:
                 break
+            if isinstance(item, BaseException):        # reader thread died: show why
+                self.show_error(item)
+                return
+            latest = item
         if latest is not None:
             self.draw(latest)
+
+    def show_error(self, err: BaseException) -> None:
+        self.timer.stop()
+        self.status.setStyleSheet("color: white; background: #b91c1c; padding: 6px; font-weight: bold;")
+        self.status.setText(f"STOPPED: {err}")
+        QtWidgets.QMessageBox.critical(self, "Radar stopped", str(err))
 
     def draw(self, fr: Frame) -> None:
         self.history.append(fr.points)
@@ -78,14 +88,18 @@ class Viewer(QtWidgets.QMainWindow):
 
 
 def _reader(frame_iter, q: "queue.Queue[Frame]") -> None:
-    for fr in frame_iter:
-        if fr.error == 0 or fr.error == 3:
-            q.put(fr)
+    try:
+        for fr in frame_iter:
+            if fr.error == 0 or fr.error == 3:
+                q.put(fr)
+    except Exception as e:                             # hand the error to the GUI thread
+        q.put(e)
 
 
 def main(argv=None) -> int:
+    from .radar_link import DEFAULT_CFG, RadarError
     ap = argparse.ArgumentParser()
-    ap.add_argument("--cfg", default="config/AOP_6m_default.cfg")
+    ap.add_argument("--cfg", default=DEFAULT_CFG)
     ap.add_argument("--cli", help="CLI COM port, e.g. COM5 (auto-detect if omitted)")
     ap.add_argument("--data", help="DATA COM port, e.g. COM6")
     ap.add_argument("--demo", action="store_true", help="synthetic data, no radar")
@@ -103,9 +117,16 @@ def main(argv=None) -> int:
         if not (cli and data):
             cli, data = autodetect_ports()
         if not (cli and data):
-            sys.exit("Could not find the two COM ports. Pass --cli COMx --data COMy.")
-        radar = Radar(cli, data)
-        radar.send_cfg(load_cfg(a.cfg))
+            sys.exit("Could not find the two COM ports. Is the CP210x driver installed and the board plugged in?\n"
+                     "Or give them yourself: --cli COMx --data COMy")
+        try:
+            cfg = load_cfg(a.cfg)
+            radar = Radar(cli, data)
+            radar.send_cfg(cfg)
+        except RadarError as e:
+            if radar:
+                radar.close()
+            sys.exit(f"\nERROR: {e}")
         it = radar.frames()
 
     threading.Thread(target=_reader, args=(it, q), daemon=True).start()
