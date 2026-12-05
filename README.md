@@ -1,7 +1,7 @@
 # Radar Student Guide - IWR6843 / AWR6843 (AOP)
 
 **Start here: [docs/Radar_Student_Guide.docx](docs/Radar_Student_Guide.docx)** (PDF copy: [docs/Radar_Student_Guide.pdf](docs/Radar_Student_Guide.pdf)).
-It is a 25-page step-by-step guide with screenshots:
+It is a 24-page step-by-step guide with screenshots:
 
 1. **Install the software** - CP210x driver, UniFlash, mmWave SDK, Radar Toolbox, Python, flashing the firmware
 2. **Connect the radar to the PC** - COM ports, `.cfg` file, data frames, bring-up checklist
