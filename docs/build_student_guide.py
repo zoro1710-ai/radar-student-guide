@@ -321,10 +321,25 @@ H3("Checklist: things you need")
 TABLE(["", "Item"], [
     ["[  ]", "IWR6843AOPEVM board (Rev F or later). **The board must not be snapped in two** along its break line, or it cannot be flashed."],
     ["[  ]", "Micro-USB **data** cable (some cables only charge, they will not work)"],
-    ["[  ]", "Windows 10 or 11 PC with internet, about 3 GB free space, and permission to install software (admin)"],
+    ["[  ]", "Windows 10 or 11 PC with internet, **at least 6 GB free disk space** (see the table below), and permission to install software (admin)"],
     ["[  ]", "A free TI account (needed for the TI downloads)"],
     ["[  ]", "The project repository: `https://github.com/zoro1710-ai/radar-student-guide`"],
 ], widths=[1.5, 15.5])
+
+H3("How much disk space do you need?")
+P("Measured on a real PC. Your numbers will be a little different, but the total is about **4 GB** once everything is installed.")
+TABLE(["What", "Size on disk", "Needed?"], [
+    ["CP210x USB driver", "about 1 MB", "**Yes**"],
+    ["UniFlash (installed)", "about 1.8 GB  (plus a 334 MB installer you can delete afterwards)", "**Yes**"],
+    ["Radar Toolbox (full download)", "about 1.5 GB", "**Yes**"],
+    ["Python 3.11", "about 150 MB", "**Yes**"],
+    ["Project libraries (`.venv` folder)", "about 290 MB", "**Yes**"],
+    ["The project itself (this repository)", "about 10 MB without Git history, 22 MB with it", "**Yes**"],
+    ["**Total needed**", "**about 3.8 GB installed**, so keep **6 GB free** for the downloads", ""],
+    ["mmWave SDK installer", "487 MB download; installed size not measured, expect over 1 GB", "Optional (skip it)"],
+], widths=[5.5, 8.5, 3.0])
+CALL("TIP", "Short on space? The toolbox is the part you can trim: after Step 7 you only really need the firmware file, the config file and TI's visualizer "
+            "(about 100 MB). But keep the whole folder until your radar works, in case you need the documents.")
 
 H2("Part 0  -  Before the lab day")
 N([
