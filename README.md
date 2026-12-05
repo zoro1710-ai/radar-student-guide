@@ -1,19 +1,13 @@
-# Radar Getting Started - IWR6843 / AWR6843 (AOP) -> PC -> 3D Visualizer
+# Radar Student Guide - IWR6843 / AWR6843 (AOP)
 
-A clone-and-go guide plus a small working code base for TI mmWave radar:
+**Start here: [docs/Radar_Student_Guide.docx](docs/Radar_Student_Guide.docx)** (PDF copy: [docs/Radar_Student_Guide.pdf](docs/Radar_Student_Guide.pdf)).
+It is a 25-page step-by-step guide with screenshots:
 
-1. **Software installation** - drivers, Radar Toolbox, UniFlash, flashing the firmware
-2. **Radar <-> PC interface** - serial ports, `.cfg` protocol, frame/TLV format, reading frames reliably
-3. **Designing a visualizer** - step-by-step build of a live 3D point-cloud + people-tracking viewer
+1. **Install the software** - CP210x driver, UniFlash, mmWave SDK, Radar Toolbox, Python, flashing the firmware
+2. **Connect the radar to the PC** - COM ports, `.cfg` file, data frames, bring-up checklist
+3. **Build a visualizer** - 11 steps, plus student exercises
 
-Written from TI **Radar Toolbox 4.00.00.05** and the `radar_gui` reference project (AOP 3D people tracking).
-
-| Read this | File |
-|---|---|
-| 1. Software installation | [docs/01_software_installation.md](docs/01_software_installation.md) |
-| 2. Interface with the PC | [docs/02_radar_pc_interface.md](docs/02_radar_pc_interface.md) |
-| 3. Design a visualizer | [docs/03_design_a_visualizer.md](docs/03_design_a_visualizer.md) |
-| All three as one document | [docs/REPORT.docx](docs/REPORT.docx) / [docs/REPORT.md](docs/REPORT.md) |
+This repo holds the starter code that the guide uses.
 
 ## Quick start
 
@@ -24,53 +18,34 @@ python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
 pip install -e .
+
+python -m pytest -q tests              # no radar needed
+python -m radar_viz.viewer --demo      # fake walking person, no radar needed
 ```
 
-**No radar yet? Try the demo and tests first:**
+With the radar (after flashing, see the guide):
 ```powershell
-python -m pytest -q tests
-python -m radar_viz.viewer --demo
-```
-
-**With the radar** (after flashing - see doc 1):
-```powershell
-python -m radar_viz.check_link --list                       # find the two COM ports
+python -m radar_viz.check_link --list
 python -m radar_viz.check_link --cfg config/AOP_6m_default.cfg --frames 20
-python -m radar_viz.viewer --cfg config/AOP_6m_default.cfg  # live 3D view
+python -m radar_viz.viewer --cfg config/AOP_6m_default.cfg
 ```
-If auto-detect fails: add `--cli COM5 --data COM6`. Press the board's **NRST** before every new run
-(the firmware accepts one `sensorStart` per boot).
+Press the board's **NRST** button before every new run.
 
-## Repo layout
+## Layout
 
 ```
-config/AOP_6m_default.cfg      TI default chirp + tracker config for the AOP EVM
-src/radar_viz/
-    tlv.py                     frame + TLV parser (no GUI code)       <- doc 2, sections 3-4
-    radar_link.py              COM-port detect, send .cfg, read frames <- doc 2, sections 1-2
-    viewer.py                  PyQt5 + pyqtgraph 3D viewer             <- doc 3
-    synthetic.py               builds real-format frames, no hardware  <- doc 3, step 3
-    check_link.py              no-GUI hardware smoke test              <- doc 2, section 6
-tests/test_parser.py           parser round-trip + corrupt-data tests
-docs/                          the three documents + build_report.py
+docs/Radar_Student_Guide.docx   the guide (edit via docs/build_student_guide.py)
+docs/images/                    screenshots from the videos + diagrams
+config/AOP_6m_default.cfg       TI default settings for the AOP board
+src/radar_viz/                  tlv.py (parser), radar_link.py (serial), viewer.py (3D), synthetic.py, check_link.py
+tests/test_parser.py
+tools_media/                    scripts that cut the screenshots and draw the diagrams
 ```
 
-## What is and is not verified
+## Honest status
+- Verified: parser tests pass, viewer runs on fake frames.
+- **Not verified:** live communication with a real radar. Run `check_link` first on your board.
+- SOP switch positions are not copied here; use TI's pictures in `hardware_docs/evm_setup_operational_modes.html`.
+- TI firmware `.bin` files are not included; they come from the Radar Toolbox.
 
-- **Verified here:** parser round-trip tests pass; the viewer runs on synthetic frames (headless Qt).
-- **Not verified here:** live communication with a physical radar. `radar_link.py` follows the same
-  protocol as the working `radar_gui` project and TI's visualizer, but run `check_link` first on your board.
-- Switch (SOP) positions are **not** copied into these docs - use the pictures in TI's
-  `hardware_docs/evm_setup_operational_modes.html` for your board revision.
-- TI firmware `.bin` files are **not** included (TI licence); they come from the Radar Toolbox.
-
-## Rebuild the combined report
-```powershell
-pip install python-docx
-python docs/build_report.py
-```
-
-## References
-- TI mmWave Radar Toolbox 4.00.00.05: `software_docs/Understanding_UART_Data_Output_Format.html`,
-  `source/ti/examples/.../3D_People_Tracking/docs/`, `tools/visualizers/Applications_Visualizer/`
-- `radar_gui` project (recorder, replayer, scene box, activity classifier) for features beyond this minimal viewer
+Rebuild the guide: `pip install python-docx` then `python docs/build_student_guide.py`.
