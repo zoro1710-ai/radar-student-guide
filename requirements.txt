@@ -1,0 +1,6 @@
+numpy>=1.20
+pyserial>=3.5
+PyQt5>=5.15
+pyqtgraph>=0.13
+PyOpenGL>=3.1.0
+pytest>=7
