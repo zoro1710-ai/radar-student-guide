@@ -1,7 +1,9 @@
+"""Draw the three diagrams used in the guide.   python tools_media/make_diagrams.py"""
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
-O="docs/images/"
+import os
+O=os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","docs","images")+os.sep
 def box(ax,x,y,w,h,t,c="#dbeafe",ec="#1e3a8a",fs=11,bold=False):
     ax.add_patch(FancyBboxPatch((x,y),w,h,boxstyle="round,pad=0.02,rounding_size=0.08",fc=c,ec=ec,lw=1.6))
     ax.text(x+w/2,y+h/2,t,ha="center",va="center",fontsize=fs,fontweight="bold" if bold else "normal")

@@ -14,8 +14,8 @@ This repo holds the starter code that the guide uses.
 
 ```powershell
 Set-ExecutionPolicy -Scope CurrentUser RemoteSigned     # once per PC, answer Y
-git clone <this-repo-url> radar-getting-started
-cd radar-getting-started
+git clone https://github.com/zoro1710-ai/radar-student-guide.git
+cd radar-student-guide
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
@@ -42,7 +42,7 @@ config/AOP_6m_default.cfg       TI default settings for the AOP board
 src/radar_viz/                  tlv.py (parser), radar_link.py (serial + clear errors), viewer.py (3D),
                                 synthetic.py (fake frames), check_link.py (no-GUI test)
 tests/                          parser tests + error-message tests (fake serial port)
-tools_media/                    scripts that cut the video screenshots and draw the diagrams
+tools_media/                    make_screenshots.py (cuts video frames), make_diagrams.py (draws diagrams)
 ```
 
 ## Honest status

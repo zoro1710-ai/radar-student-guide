@@ -7,3 +7,6 @@ recordings/
 *.bin
 build/
 dist/
+
+# Word lock files
+~$*

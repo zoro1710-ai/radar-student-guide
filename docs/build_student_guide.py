@@ -278,7 +278,8 @@ for _ in range(6):
     doc.add_paragraph()
 p = doc.add_paragraph()
 p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-r = p.add_run("Based on TI Radar Toolbox 4.00.00.05.\n"
+r = p.add_run("Project repository: https://github.com/zoro1710-ai/radar-student-guide\n"
+              "Based on TI Radar Toolbox 4.00.00.05.\n"
               "Download screenshots are from the recorded walkthrough videos.")
 r.font.size = Pt(10)
 r.italic = True
@@ -322,7 +323,7 @@ TABLE(["", "Item"], [
     ["[  ]", "Micro-USB **data** cable (some cables only charge, they will not work)"],
     ["[  ]", "Windows 10 or 11 PC with internet, about 3 GB free space, and permission to install software (admin)"],
     ["[  ]", "A free TI account (needed for the TI downloads)"],
-    ["[  ]", "The link to the repository (from your teacher)"],
+    ["[  ]", "The project repository: `https://github.com/zoro1710-ai/radar-student-guide`"],
 ], widths=[1.5, 15.5])
 
 H2("Part 0  -  Before the lab day")
@@ -455,11 +456,11 @@ CODE("Set-ExecutionPolicy -Scope CurrentUser RemoteSigned")
 H3("5c. Get the project")
 P("**Option A - with Git** (install Git first from `git-scm.com`, default options are fine):")
 CODE("""cd $HOME\\Documents
-git clone <link from your teacher> radar-getting-started
-cd radar-getting-started""")
-P("**Option B - without Git:** open the repository link in the browser, click the green **Code** button -> **Download ZIP**. "
+git clone https://github.com/zoro1710-ai/radar-student-guide.git
+cd radar-student-guide""")
+P("**Option B - without Git:** open `https://github.com/zoro1710-ai/radar-student-guide` in the browser, click the green **Code** button -> **Download ZIP**. "
   "Right-click the zip -> **Extract All**. Then in PowerShell go into the extracted folder, for example:")
-CODE("cd $HOME\\Downloads\\radar-getting-started-main")
+CODE("cd $HOME\\Downloads\\radar-student-guide-main")
 H3("5d. Install the libraries")
 P("Run these **inside the project folder**. The `(.venv)` text at the start of the prompt shows that the project's Python is active.")
 CODE("""python -m venv .venv
