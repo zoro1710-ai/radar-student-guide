@@ -1,5 +1,7 @@
 # Third-party material
 
+The project's own code and text are under the MIT licence (see `LICENSE`). The items below are **not**.
+
 This repository contains some material that belongs to Texas Instruments (TI).
 It is included only so students can follow the guide; all rights stay with TI.
 

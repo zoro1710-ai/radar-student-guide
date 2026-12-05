@@ -51,6 +51,7 @@ docs/images/                    video screenshots, TI board/UniFlash pictures, d
 config/AOP_6m_default.cfg       TI default settings for the AOP board
 src/radar_viz/                  tlv.py (parser), radar_link.py (serial + clear errors), viewer.py (3D),
                                 synthetic.py (fake frames), check_link.py (no-GUI test)
+LICENSE, NOTICE.md              MIT licence for our code; list of TI material (not covered)
 tests/                          parser tests + error-message tests (fake serial port)
 tools_media/                    make_screenshots.py (cuts video frames), make_diagrams.py (draws diagrams)
 ```
@@ -59,7 +60,7 @@ tools_media/                    make_screenshots.py (cuts video frames), make_di
 - Verified from the public GitHub repo, both ways (git clone and Download ZIP): install works, 12 tests pass,
   the viewer runs on fake frames.
 - **Not verified:** live communication with a real radar. Run `check_link` first on your board.
-- Some pictures and the `.cfg` file belong to Texas Instruments; see [NOTICE.md](NOTICE.md).
+- Code and text: MIT licence ([LICENSE](LICENSE)). Some pictures and the `.cfg` file belong to Texas Instruments and are not covered; see [NOTICE.md](NOTICE.md).
   TI firmware `.bin` files are not included; they come from the Radar Toolbox.
 
 Rebuild the guide: `pip install python-docx` then `python docs/build_student_guide.py`.

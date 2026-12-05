@@ -6,6 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "radar-viz"
 version = "0.1.0"
 description = "Minimal parser + 3D visualizer for TI IWR6843/AWR6843 (AOP) people-tracking radar"
+license = {text = "MIT"}
 requires-python = ">=3.9"
 dependencies = ["numpy>=1.20", "pyserial>=3.5", "PyQt5>=5.15", "pyqtgraph>=0.13", "PyOpenGL>=3.1.0"]
 

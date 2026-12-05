@@ -360,14 +360,27 @@ N([
     "In the list, click the **CP210x Universal Windows Driver** link (the video shows version **v11.4.0**).",
     "Wait for the download. Chrome shows it in the download list at the top right.",
     "Open your Downloads folder. Right-click the `.zip` file -> **Extract All** -> **Extract**.",
-    "Open the new folder. If there is an installer (`.exe`), double-click it. If there are only files, right-click the file ending in `.inf` "
-    "(for example `silabser.inf`) -> **Install** (on Windows 11: **Show more options** -> **Install**). Click **Yes** if Windows asks for permission.",
+    "Open the new folder and look at what is inside. Pick **one** of the three ways below (A is the easiest).",
     "**Restart the PC.**",
 ])
 FIG("cp210x_1_site.jpg", "Open the Silicon Labs CP210x driver page.")
 FIG("cp210x_2_downloads.jpg", "Click the DOWNLOADS tab.")
 FIG("cp210x_3_driver.jpg", "Click the marked Windows driver link: 'CP210x Universal Windows Driver'.")
 FIG("cp210x_4_downloaded.jpg", "The driver is downloaded. You can see the file in the browser download list (top right).")
+H3("Three ways to install the driver from the extracted folder")
+P("The folder contents can differ between driver versions, so use whichever way matches what you see:")
+TABLE(["Way", "Use it when...", "What to do"], [
+    ["**A. Installer**", "The folder has a program ending in `.exe` (its name has *Installer* in it)",
+     "Double-click it (choose the 64-bit one on a 64-bit PC, which is almost every PC). Click **Yes** if Windows asks. Follow the screens, then restart."],
+    ["**B. Right-click the .inf**", "The folder has a file ending in `.inf` (for example `silabser.inf`)",
+     "Right-click the `.inf` file -> **Install** (Windows 11: **Show more options** -> **Install**). Click **Yes** if asked, then restart."],
+    ["**C. Device Manager (always works)**", "A and B did not work, or you see a device with a yellow warning sign",
+     "Plug in the board. Open **Device Manager**. Under **Other devices** (or **Ports**) right-click the **CP210x** / **Unknown** device -> "
+     "**Update driver** -> **Browse my computer for drivers** -> click **Browse** and choose the extracted folder -> make sure "
+     "**Include subfolders** is ticked -> **Next**. Wait for 'Windows has successfully updated your drivers', then restart."],
+], widths=[3.4, 5.0, 8.6])
+CALL("NOTE", "We could not check the contents of the Silicon Labs zip ourselves (their site blocks automated downloads), so the exact file names above are examples. "
+             "Way C works whatever the folder contains, as long as it has `.inf` files in it.")
 H3("Check: do you see two COM ports?")
 N([
     "Plug the radar board into the PC with the USB cable. A small LED on the board lights up.",
