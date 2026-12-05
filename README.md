@@ -1,6 +1,13 @@
 # Radar Student Guide - IWR6843 / AWR6843 (AOP)
 
-**Start here: [docs/Radar_Student_Guide.docx](docs/Radar_Student_Guide.docx)** (PDF copy: [docs/Radar_Student_Guide.pdf](docs/Radar_Student_Guide.pdf)).
+## Start here: the student guide
+
+| | |
+|---|---|
+| **Read it in the browser** | [docs/Radar_Student_Guide.pdf](docs/Radar_Student_Guide.pdf) (GitHub shows the PDF inline) |
+| **Download PDF** | [Radar_Student_Guide.pdf](https://github.com/zoro1710-ai/radar-student-guide/raw/main/docs/Radar_Student_Guide.pdf) |
+| **Download Word (editable)** | [Radar_Student_Guide.docx](https://github.com/zoro1710-ai/radar-student-guide/raw/main/docs/Radar_Student_Guide.docx) |
+
 A 29-page step-by-step guide with screenshots and board pictures:
 
 0. **Before the lab day** - TI account, big downloads
@@ -25,6 +32,9 @@ python -m pytest -q tests              # 12 passed, no radar needed
 python -m radar_viz.viewer --demo      # fake walking person, no radar needed
 ```
 
+No Git? Click the green **Code** button above -> **Download ZIP**, extract it, then run the same commands
+from inside the `radar-student-guide-main` folder (skip the `git clone` line).
+
 With the radar (after flashing, see the guide). **Press the board's NRST button before every run:**
 ```powershell
 python -m radar_viz.check_link --list
@@ -46,9 +56,10 @@ tools_media/                    make_screenshots.py (cuts video frames), make_di
 ```
 
 ## Honest status
-- Verified: on a fresh clone, install + 12 tests pass and the viewer runs on fake frames.
+- Verified from the public GitHub repo, both ways (git clone and Download ZIP): install works, 12 tests pass,
+  the viewer runs on fake frames.
 - **Not verified:** live communication with a real radar. Run `check_link` first on your board.
-- Board, Device Manager and UniFlash pictures are from TI's Radar Toolbox docs, (c) Texas Instruments.
-- TI firmware `.bin` files are not included; they come from the Radar Toolbox.
+- Some pictures and the `.cfg` file belong to Texas Instruments; see [NOTICE.md](NOTICE.md).
+  TI firmware `.bin` files are not included; they come from the Radar Toolbox.
 
 Rebuild the guide: `pip install python-docx` then `python docs/build_student_guide.py`.
