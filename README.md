@@ -8,7 +8,7 @@
 | **Download PDF** | [Radar_Student_Guide.pdf](https://github.com/zoro1710-ai/radar-student-guide/raw/main/docs/Radar_Student_Guide.pdf) |
 | **Download Word (editable)** | [Radar_Student_Guide.docx](https://github.com/zoro1710-ai/radar-student-guide/raw/main/docs/Radar_Student_Guide.docx) |
 
-A 29-page step-by-step guide with screenshots and board pictures:
+A 30-page step-by-step guide with screenshots and board pictures:
 
 0. **Before the lab day** - TI account, big downloads
 1. **Install the software** - CP210x driver, UniFlash, Radar Toolbox, Python, flashing the firmware (S3 switch, NRST)
